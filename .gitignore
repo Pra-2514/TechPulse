@@ -1,0 +1,23 @@
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Frontend
+node_modules/
+dist/
+
+# MongoDB local data
+mongo_data/
+
+# Logs
+*.log
+
+# Editor
+.vscode/

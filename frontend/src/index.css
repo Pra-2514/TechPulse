@@ -1,0 +1,141 @@
+
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+    --color-brand-navy: #0f172a;
+    --color-brand-blue: #2563eb;
+    --color-brand-light: #f8fafc;
+    --color-brand-slate: #64748b;
+    --color-brand-amber: #f59e0b;
+}
+
+:root {
+    font-family: Inter, Arial, sans-serif;
+    color: #0f172a;
+    background: #f8fafc;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 150px;
+}
+
+body {
+    margin: 0;
+    min-width: 320px;
+    min-height: 100vh;
+}
+
+#root {
+    min-height: 100vh;
+}
+
+button,
+a {
+    -webkit-tap-highlight-color: transparent;
+}
+
+button:not(:disabled) {
+    cursor: pointer;
+}
+
+button:disabled {
+    cursor: not-allowed;
+}
+
+button:focus-visible,
+a:focus-visible {
+    outline: 3px solid #60a5fa;
+    outline-offset: 3px;
+}
+
+/* Featured News Slider */
+
+.featured-poster {
+    position: relative;
+    width: 100%;
+    height: 460px;
+    overflow: hidden;
+    animation: posterFade 0.7s ease-in-out;
+}
+
+.featured-poster img {
+    transition: transform 0.8s ease;
+}
+
+.featured-poster:hover img {
+    transform: scale(1.025);
+}
+
+@keyframes posterFade {
+    from {
+        opacity: 0.45;
+        transform: translateX(12px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+/* Scrollbar */
+
+::-webkit-scrollbar {
+    width: 8px;
+    height: 5px;
+}
+
+::-webkit-scrollbar-track {
+    background: #f1f5f9;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #94a3b8;
+    border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #64748b;
+}
+
+/* Tablet */
+
+@media (max-width: 1024px) {
+    .featured-poster {
+        height: 400px;
+    }
+}
+
+/* Mobile */
+
+@media (max-width: 640px) {
+    .featured-poster {
+        height: 350px;
+    }
+
+    html {
+        scroll-padding-top: 120px;
+    }
+}
+
+/* Accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
+}

@@ -2,8 +2,11 @@
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from fastapi.encoders import jsonable_encoder
+
 from pymongo.errors import PyMongoError
 from starlette.concurrency import run_in_threadpool
 
@@ -15,6 +18,16 @@ from database import (
     check_database_connection,
     get_database_stats
 )
+
+
+# ==========================================
+# Production Configuration
+# ==========================================
+
+IS_PRODUCTION = (
+    settings.APP_ENV.strip().lower() == "production"
+)
+
 
 # ==========================================
 # Import All API Routers
@@ -50,6 +63,7 @@ async def lifespan(app: FastAPI):
 
     print("=" * 60)
     print("Starting TechPulse Backend")
+    print(f"Environment: {settings.APP_ENV}")
     print("=" * 60)
 
     try:
@@ -114,30 +128,95 @@ app = FastAPI(
 
     lifespan=lifespan,
 
-    docs_url="/docs",
+    docs_url=None if IS_PRODUCTION else "/docs",
 
-    redoc_url="/redoc"
+    redoc_url=None if IS_PRODUCTION else "/redoc",
+
+    openapi_url=None if IS_PRODUCTION else "/openapi.json"
 
 )
+
+
+# ==========================================
+# Production Security Middleware
+# ==========================================
+
+@app.middleware("http")
+async def production_security(
+    request: Request,
+    call_next
+):
+
+    if IS_PRODUCTION and request.method not in {
+        "GET",
+        "HEAD",
+        "OPTIONS"
+    }:
+
+        response = JSONResponse(
+
+            status_code=403,
+
+            content={
+                "detail": (
+                    "Manual write operations are "
+                    "disabled in production."
+                )
+            }
+
+        )
+
+    else:
+
+        response = await call_next(request)
+
+    response.headers["X-Content-Type-Options"] = (
+        "nosniff"
+    )
+
+    response.headers["X-Frame-Options"] = (
+        "DENY"
+    )
+
+    response.headers["Referrer-Policy"] = (
+        "strict-origin-when-cross-origin"
+    )
+
+    return response
 
 
 # ==========================================
 # CORS Configuration
 # ==========================================
 
+allowed_origins = [
+    settings.FRONTEND_URL.rstrip("/")
+]
+
+if not IS_PRODUCTION:
+
+    allowed_origins.extend([
+
+        "http://localhost:5173",
+
+        "http://127.0.0.1:5173"
+
+    ])
+
+
 app.add_middleware(
 
     CORSMiddleware,
 
-    allow_origins=[
-        settings.FRONTEND_URL,
-        "http://localhost:5173",
-        "http://127.0.0.1:5173"
-    ],
+    allow_origins=list(set(allowed_origins)),
 
     allow_credentials=False,
 
-    allow_methods=["*"],
+    allow_methods=(
+        ["GET", "HEAD", "OPTIONS"]
+        if IS_PRODUCTION
+        else ["*"]
+    ),
 
     allow_headers=["*"]
 
@@ -193,7 +272,7 @@ def root():
 
 
 # ==========================================
-# Health Check
+# Health Check - Corrected
 # ==========================================
 
 @app.get("/api/health", tags=["Platform"])
@@ -203,22 +282,35 @@ def health_check():
 
     scheduler_status = get_scheduler_status()
 
-    return {
+    data = {
 
-        "status":
-            "healthy" if database_connected
-            else "degraded",
+        "status": (
+            "healthy"
+            if database_connected
+            else "degraded"
+        ),
 
-        "database":
-            "connected" if database_connected
-            else "disconnected",
+        "database": (
+            "connected"
+            if database_connected
+            else "disconnected"
+        ),
 
         "scheduler": scheduler_status,
 
-        "timestamp":
-            datetime.now(timezone.utc)
+        "timestamp": datetime.now(timezone.utc)
 
     }
+
+    return JSONResponse(
+
+        status_code=(
+            200 if database_connected else 503
+        ),
+
+        content=jsonable_encoder(data)
+
+    )
 
 
 # ==========================================
@@ -235,8 +327,11 @@ def platform_info():
         "version": settings.APP_VERSION,
 
         "coverage": [
+
             "Global",
+
             "India"
+
         ],
 
         "backend": "FastAPI",
@@ -319,9 +414,11 @@ def database_status():
 
         "database": settings.DATABASE_NAME,
 
-        "status":
-            "connected" if connected
+        "status": (
+            "connected"
+            if connected
             else "disconnected"
+        )
 
     }
 
